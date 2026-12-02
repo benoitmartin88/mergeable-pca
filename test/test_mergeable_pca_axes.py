@@ -78,13 +78,15 @@ these arrays, and the Layout B refusal did not exist.
 
 from __future__ import annotations
 
+import itertools
+
 import dask.array as da
 import dask.config
 import numpy as np
 import pytest
 from test_mergeable_pca_estimator import rel_var_error, subspace_distance
 
-from deisa.analysis import MergeablePCA
+from deisa.analysis import MergeablePCA, local_pca
 
 # ------------------------------------------------------------------------------ the structured_mesh shape
 AXIS_NAMES_5D = ("species", "tor1", "tor2", "tor3", "vpar", "mu")
@@ -640,3 +642,110 @@ def test_layout_a_local_rank_degrades_monotonically():
     assert subspace_distances[-1] < 1e-10
     assert variance_errors[0] > variance_errors[-2]
     assert subspace_distances[0] > subspace_distances[-2]
+
+
+# ---------------------------------------------------------------------------------- transposition exactness
+# A regression section for the DASK-SIDE TRANSPOSITION itself, not for the axis policy: the policy decides WHICH
+# axes are samples and features, the transposition decides the VALUE ORDER of the flatten. These are different bug
+# classes. A wrong permutation keeps the element count, so the reshape below it can succeed (coinciding axis sizes
+# or size products) and silently scramble samples with features; only misaligned sizes raise. The scramble's first
+# user-visible symptom is the MEAN every local_pca centers on, which stops being the pooled feature-wise mean -- a
+# report of "the mean is wrong in the first SVD steps" was exactly this.
+#
+# The trap these tests pin down: `moveaxis(X, range(ndim), permutation)` applies the INVERSE of
+# `transpose(X, permutation)`. The two coincide whenever the permutation is an involution (identity, single swaps),
+# which is why spot checks and trailing-feature layouts all pass while leading-feature layouts corrupt. The
+# reference is therefore built with numpy's transpose, from the raw array, never via the code under test, and the
+# assertion is EXACT value equality -- a lossy or shape-only assertion passes on scrambled input.
+
+
+def _transposition_cases() -> list:
+    """One case per non-trivial feature/samples partition of a 3-D and a 4-D array.
+
+    Feature axes stay WHOLE and sample axes are SPLIT into two chunks, the layout the structural default reads, so
+    every case here is reachable without ``feature_axes`` too; the explicit form is used so the partition under test
+    is stated, not derived. Sizes are pairwise distinct, which also forces every partition into a DIFFERENT value
+    order, so a wrong permutation cannot hide behind two axes of equal extent.
+
+    Returns ``pytest.param`` entries of ``(features, sizes, chunks)``.
+    """
+    cases = []
+    for ndim, sizes in ((3, (6, 5, 4)), (4, (6, 5, 4, 3))):
+        for r in range(1, ndim):
+            for features in itertools.combinations(range(ndim), r):
+                chunks = tuple((sizes[a],) if a in features else (2, sizes[a] - 2) for a in range(ndim))
+                cases.append(pytest.param(features, sizes, chunks, id=f"features={features}"))
+    return cases
+
+
+@pytest.mark.parametrize(("features", "sizes", "chunks"), _transposition_cases())
+def test_flatten_and_mean_are_value_exact_for_every_axis_partition(features, sizes, chunks):
+    """The flattened samples-by-features matrix must equal the numpy-transpose reference EXACTLY, per partition.
+
+    Two assertions carry the regression: the flatten itself is byte-exact (``np.array_equal`` -- a transposition
+    only MOVES values, so any difference is a bug, not roundoff), and the pooled mean of the flatten matches the
+    reference within roundoff (the mean is the value every ``local_pca`` centers on, and the one a scrambled
+    transposition corrupts first). The partition space is small (2^ndim), so it is enumerated in full instead of
+    spot-checking the intuitive layouts -- the inverse-permutation bug is invisible on exactly those.
+
+    - ``:param features:`` Positions of the feature axes for this case.
+    - ``:param sizes:`` Axis sizes of the array.
+    - ``:param chunks:`` Per-axis chunking: feature axes whole, sample axes split.
+    """
+    samples = tuple(a for a in range(len(sizes)) if a not in features)
+    permutation = samples + features
+    n_samples = int(np.prod([sizes[a] for a in samples]))
+    n_features = int(np.prod([sizes[a] for a in features]))
+
+    state = np.random.RandomState(len(features) + sum(sizes))
+    data = state.standard_normal(sizes)
+    X = da.from_array(data, chunks=chunks)
+
+    # ``ascontiguousarray`` first: a bare ``transpose().reshape()`` can stay a strided VIEW, whose mean then sums in
+    # a different order than the (contiguous) Dask result and differs by one ULP -- a false failure, not a bug.
+    reference = np.ascontiguousarray(data.transpose(permutation)).reshape(n_samples, n_features)
+
+    got = MergeablePCA(feature_axes=features)._as_2d(X).compute()
+    assert got.shape == reference.shape, f"the flatten has the wrong shape for features={features}"
+    assert np.array_equal(got, reference), f"the flatten is not value-exact for features={features}"
+    assert np.allclose(got.mean(axis=0), reference.mean(axis=0), rtol=0.0, atol=1e-12), (
+        f"the pooled mean of the flatten is wrong for features={features}"
+    )
+    # And the mean that actually ENTERS the SVD: ``local_pca`` on the flattened block, as every fit path consumes it.
+    summary = local_pca(got)
+    assert np.allclose(summary.mean, reference.mean(axis=0), rtol=0.0, atol=1e-12), (
+        f"local_pca's centered mean is not the pooled feature-wise mean for features={features}"
+    )
+
+
+def test_fit_mean_is_the_pooled_mean_in_the_silent_scramble_regime():
+    """End to end: with equal axis sizes the WRONG permutation used to reshape cleanly and corrupt ``mean_``.
+
+    On a cubic ``(8, 8, 8)`` slab with the leading two axes as features and the last split (the structural default:
+    whole axes are features, the split axis is the sample axis), the buggy ``moveaxis`` order ``(1, 2, 0)`` had the
+    SAME shape ``(8, 8, 8)`` and element count as the correct order ``(2, 0, 1)``, so the reshape succeeded and the
+    fit published a mean that is NOT the pooled feature-wise mean -- silently, no exception anywhere. This test
+    pins the regime that made the bug survivable in production, on the fit's public ``mean_``.
+
+    ``local_rank=2`` with an explicit ``n_components=5`` is present only to satisfy the rank guards (8 samples
+    against 64 features would refuse a full-rank summary, and ``n_components=None`` would ask for all 8 components
+    while a truncated merge only reaches rank 5); the truncation never touches the mean, which every merge level
+    computes exactly from its children's means.
+    """
+    state = np.random.RandomState(3)
+    data = state.standard_normal((8, 8, 8))
+    X = da.from_array(data, chunks=(8, 8, (4, 4)))  # axes (0, 1) whole -> features; axis 2 split -> samples
+
+    # The reference flatten, built from the raw array: samples first, features last, contiguous so its own mean
+    # sums in the same order as the estimator's.
+    reference = np.ascontiguousarray(data.transpose(2, 0, 1)).reshape(8, 64)
+    reference_mean = reference.mean(axis=0)
+
+    pca = MergeablePCA(n_components=5, local_rank=2).fit(X)
+
+    assert pca.n_samples_ == 8 and pca.n_features_in_ == 64, "the structural default misclassified the axes"
+    assert np.allclose(pca.mean_, reference_mean, rtol=0.0, atol=1e-12), (
+        "the fitted mean is not the pooled feature-wise mean -- samples and features were scrambled"
+    )
+    # The same pin at the transposition itself, the layer the bug lived on.
+    assert np.array_equal(pca._as_2d(X).compute(), reference), "the Dask-side flatten is not value-exact"

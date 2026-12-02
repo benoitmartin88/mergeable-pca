@@ -807,7 +807,7 @@ class MergeablePCA:
             return X
 
         permutation = samples + features
-        transposed = X if permutation == tuple(range(ndim)) else da.moveaxis(X, list(range(ndim)), list(permutation))
+        transposed = X if permutation == tuple(range(ndim)) else da.transpose(X, axes=list(permutation))
         n_features = 1
         for axis in features:
             n_features *= int(X.shape[axis])
