@@ -22,6 +22,10 @@ dependencies = [
 test = [
     "pytest",
 ]
+benchmark = [
+    "pytest-benchmark",
+    "distributed",
+]
 
 [project.urls]
 Homepage = "https://github.com/deisa-project/mergeable-pca"
