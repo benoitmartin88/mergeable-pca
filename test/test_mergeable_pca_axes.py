@@ -658,6 +658,7 @@ def test_layout_a_local_rank_degrades_monotonically():
 # reference is therefore built with numpy's transpose, from the raw array, never via the code under test, and the
 # assertion is EXACT value equality -- a lossy or shape-only assertion passes on scrambled input.
 
+
 def _transposition_cases() -> list:
     """One case per non-trivial feature/samples partition of a 3-D and a 4-D array.
 
