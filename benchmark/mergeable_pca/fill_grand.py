@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from measurement_common import serialized_nbytes  # noqa: E402
 
-from deisa.dask.mergeable_pca import local_pca, merge_tree  # noqa: E402
+from deisa.analysis.mergeable_pca import local_pca, merge_tree  # noqa: E402
 
 RESULTS = Path(__file__).with_name("results")
 

@@ -35,7 +35,7 @@ from pathlib import Path
 import numpy as np
 from measurement_common import time_repeated
 
-from deisa.dask.mergeable_pca import local_pca_from_chunk
+from deisa.analysis.mergeable_pca import local_pca_from_chunk
 
 _BENCH_DIR = str(Path(__file__).resolve().parent)
 if _BENCH_DIR not in sys.path:

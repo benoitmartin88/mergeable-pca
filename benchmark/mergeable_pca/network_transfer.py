@@ -32,10 +32,10 @@ B1: network transfer between the bridge and the analytics engine.
 
 The claim under test is that on the PCA path only a compact mergeable summary crosses the boundary to
 the analytics engine, never the field chunk itself. Both arms are pushed through the SAME serializer
-the bridge actually uses (``distributed.protocol.serialize(to_serialize(...))``, the call
-:meth:`~deisa.dask.bridge.Bridge._scatter_partials` makes before ``scatter_to_workers``), so the
-numbers are payload sizes that go on the wire, pickle headers included, rather than an arithmetic
-guess at ``array.nbytes``.
+the bridge actually uses (``distributed.protocol.serialize(to_serialize(...))``, the call deisa-dask's
+bridge makes in ``Bridge._scatter_partials`` -- an external reference repo, not this one -- before
+``scatter_to_workers``), so the numbers are payload sizes that go on the wire, pickle headers
+included, rather than an arithmetic guess at ``array.nbytes``.
 
 Why this script measures a handful of configurations
 -----------------------------------------------------
@@ -64,7 +64,7 @@ Nothing else is measured, and nothing is measured twice.
 
 The invariant is an identity check, not a size check
 -----------------------------------------------------
-Every row asserts the scattered payload is a :class:`~deisa.dask.mergeable_pca.PCASummary` and that
+Every row asserts the scattered payload is a :class:`~deisa.analysis.mergeable_pca.PCASummary` and that
 the block array is neither that payload nor contained in it, tested by object identity. It
 deliberately does NOT compare sizes: on the flat side a full-rank summary legitimately holds as many
 elements as the block it summarizes, which is the documented regime boundary reported separately as
@@ -143,7 +143,7 @@ from measurement_common import (  # noqa: E402
     write_result,
 )
 
-from deisa.dask.mergeable_pca import PCASummary, local_pca, merge_tree  # noqa: E402
+from deisa.analysis.mergeable_pca import PCASummary, local_pca, merge_tree  # noqa: E402
 
 #: Artifact stem. Distinct from ``smoke`` on purpose: the smoke file is a capped dry run of a
 #: retired script and is NOT paper data, so the two must never be confusable in a results directory.

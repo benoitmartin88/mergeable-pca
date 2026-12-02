@@ -88,7 +88,7 @@ from measurement_common import (  # noqa: E402
     write_result,
 )
 
-from deisa.dask.mergeable_pca import local_pca, merge_tree  # noqa: E402
+from deisa.analysis.mergeable_pca import local_pca, merge_tree  # noqa: E402
 
 # Retained local ranks swept, as the card requires: a geometric ladder from deeply truncated to full, plus the two
 # saturation points. ``None`` means full local rank ``min(n_block, d)``, and ``d`` is requested explicitly so the

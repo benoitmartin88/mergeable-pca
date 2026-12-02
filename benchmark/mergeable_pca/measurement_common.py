@@ -788,7 +788,7 @@ def regime_of(n_block: int, n_features: int) -> str:
 
 
 def summary_nbytes(summary: Any, itemsize: int = 8) -> int:
-    """Bytes a :class:`~deisa.dask.mergeable_pca.PCASummary` occupies as raw float64 payload.
+    """Bytes a :class:`~deisa.analysis.mergeable_pca.PCASummary` occupies as raw float64 payload.
 
     Counts exactly the arrays that cross the boundary: ``components``, ``mean`` and ``singular_values``. The
     ``n_samples`` count rides in the pickle header, not in an array, so it is not double counted.
@@ -914,11 +914,11 @@ def _frame_nbytes(frame: Any) -> int:
 def serialized_nbytes(obj: Any) -> int:
     """Bytes ``obj`` occupies ON THE WIRE, measured with the SAME serializer the bridge scatters with.
 
-    Uses ``distributed.protocol.serialize(to_serialize(obj))`` -- the exact call
-    :meth:`~deisa.dask.bridge.Bridge._scatter_partials` makes before ``scatter_to_workers`` -- so the number is the
-    payload size the scheduler actually puts on the wire, including any framing, not an arithmetic guess at
-    ``array.nbytes``. For a bare float64 array the two differ slightly (the pickle adds a header), and the wire
-    number is the honest one.
+    Uses ``distributed.protocol.serialize(to_serialize(obj))`` -- the exact call deisa-dask's bridge makes in
+    ``Bridge._scatter_partials`` (external reference repo, not this one) before ``scatter_to_workers`` -- so the
+    number is the payload size the scheduler actually puts on the wire, including any framing, not an arithmetic
+    guess at ``array.nbytes``. For a bare float64 array the two differ slightly (the pickle adds a header), and
+    the wire number is the honest one.
 
     - ``:param obj:`` The object that would be scattered.
     """

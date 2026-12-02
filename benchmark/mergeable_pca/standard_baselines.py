@@ -129,7 +129,7 @@ from measurement_common import (  # noqa: E402
     write_result,
 )
 
-from deisa.dask.mergeable_pca import local_pca, merge_tree  # noqa: E402
+from deisa.analysis.mergeable_pca import local_pca, merge_tree  # noqa: E402
 
 # Feature dimensions for the sweep. Same family as the other experiments, so a reader can line the rows up.
 FEATURE_DIMS: tuple[int, ...] = (32, 128, 512)
@@ -602,7 +602,7 @@ def _state_nbytes(arm: Any) -> tuple[int, int]:
 
     Access goes through :meth:`dict.get` with an attribute fallback, because the two kinds of fitted state differ: a
     baseline adapter returns a ``dict``, while the mergeable arm's is a
-    :class:`~deisa.dask.mergeable_pca.PCASummary`, a frozen dataclass that is not subscriptable.
+    :class:`~deisa.analysis.mergeable_pca.PCASummary`, a frozen dataclass that is not subscriptable.
 
     This is the arm's retained state, not its working set: the working set is the peak-memory figure. Keeping the two
     separate is what lets a reader see, e.g. that an incremental baseline's state is small while its peak is not.

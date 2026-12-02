@@ -148,7 +148,7 @@ def _gcd(a: int, b: int) -> int:
 
 
 def _leaf_summary_elements(n_samples: int, d: int, local_rank: int | None) -> int:
-    """Elements a leaf summary holds, mirroring :func:`~deisa.dask.mergeable_pca.local_pca`'s output.
+    """Elements a leaf summary holds, mirroring :func:`~deisa.analysis.mergeable_pca.local_pca`'s output.
 
     A summary is ``components (rank, d) + mean (d) + singular_values (rank)``, with
     ``rank = min(n_samples, d)`` at full local rank and ``min(local_rank, n_samples, d)`` when truncated.

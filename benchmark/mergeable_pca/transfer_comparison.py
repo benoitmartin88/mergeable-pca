@@ -109,7 +109,7 @@ from measurement_common import (  # noqa: E402
     write_result,
 )
 
-from deisa.dask.mergeable_pca import local_pca, merge_tree  # noqa: E402
+from deisa.analysis.mergeable_pca import local_pca, merge_tree  # noqa: E402
 
 #: Artifact stem.
 ARTIFACT_STEM = "transfer_comparison"

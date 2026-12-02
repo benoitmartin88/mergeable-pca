@@ -98,7 +98,7 @@ import numpy as np
 import pytest
 from conftest import _load_measurement_common
 
-from deisa.dask.mergeable_pca import local_pca, merge_tree
+from deisa.analysis.mergeable_pca import local_pca, merge_tree
 
 #: The legacy experiment module, imported by path exactly as the conftest imports
 #: ``measurement_common``: the script stays untouched and its ``plan_configurations``, arm table and

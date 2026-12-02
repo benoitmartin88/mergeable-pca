@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 from measurement_common import serialized_nbytes
 
-from deisa.dask.mergeable_pca import local_pca, merge_tree
+from deisa.analysis.mergeable_pca import local_pca, merge_tree
 
 #: (blocks, d, rows-per-block) per rung of the ladder; 16 MiB blocks each.
 RUNGS = ((64, 512, 4096), (128, 512, 4096), (256, 512, 4096))

@@ -37,7 +37,7 @@ from pathlib import Path
 import numpy as np
 from measurement_common import serialized_nbytes
 
-from deisa.dask.mergeable_pca import PCASummary, local_pca, merge_tree
+from deisa.analysis.mergeable_pca import PCASummary, local_pca, merge_tree
 
 _BENCH_DIR = str(Path(__file__).resolve().parent)
 if _BENCH_DIR not in sys.path:

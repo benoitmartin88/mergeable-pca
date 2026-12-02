@@ -33,7 +33,7 @@ The open question the old ``tradeoff_cost.py`` explicitly left unmeasured
 -------------------------------------------------------------------------
 The block shapes the multi-bridge experiments sweep vary ``(n_block, d, local_rank)`` at a FIXED bridge count
 of 32: the merge tree is always a 32-leaf reduction there, so the artifact cannot say how merge COST scales
-with the NUMBER of blocks. The module docstring of :mod:`deisa.dask.mergeable_pca` claims the tree over ``B``
+with the NUMBER of blocks. The module docstring of :mod:`deisa.analysis.mergeable_pca` claims the tree over ``B``
 blocks is ``O(B * d^3)`` -- one merge node per block, each node an SVD of a compact matrix of at most
 ``(2d + 1, d)`` whose cost is independent of the total sample count ``N``. Nothing in the repository put a
 number next to that claim. This sweep does: ``n_block`` is swept over a doubling ladder at FIXED ``(n_samples,
@@ -41,7 +41,7 @@ d, local_rank)``, so the ONLY thing that changes is the tree's shape.
 
 What is timed, and what is deliberately fixed
 ---------------------------------------------
-The timed function is the in-memory reduction :func:`~deisa.dask.mergeable_pca.merge_tree` over
+The timed function is the in-memory reduction :func:`~deisa.analysis.mergeable_pca.merge_tree` over
 ``n_block`` ALREADY-BUILT leaf summaries -- the merge step alone, exactly the sweep the card asks for. Leaf
 construction is NOT timed: a leaf's ``local_pca`` cost grows with the block's rows and would confound the
 ``n_block`` effect. Fixed at every point of the sweep:
@@ -85,7 +85,7 @@ import numpy as np
 import pytest
 from conftest import _load_measurement_common
 
-from deisa.dask.mergeable_pca import local_pca, merge_tree
+from deisa.analysis.mergeable_pca import local_pca, merge_tree
 
 #: The doubling ladder the sweep runs. Every entry divides ``N_SAMPLES`` exactly, so the per-block row count
 #: shrinks as the tree widens and the total sample volume is constant.
