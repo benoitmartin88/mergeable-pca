@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mergeable-pca"
+dynamic = ["version", "readme"]
+description = "A PCA that merges."
+license = { text = "MIT" }
+authors = [
+    { name = "Benoît Martin", email = "bmartin@cea.fr" }
+]
+requires-python = ">=3.10"
+keywords = ["deisa", "PCA", "SVD"]
+
+dependencies = [
+    "dask>=2024.9.0",
+    "numpy",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest",
+]
+
+[project.urls]
+Homepage = "https://github.com/deisa-project/mergeable-pca"
+"Bug Reports" = "https://github.com/deisa-project/mergeable-pca/issues"
+Source = "https://github.com/deisa-project/mergeable-pca"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["deisa.analysis"]
+
+[tool.setuptools.dynamic]
+version = { attr = "deisa.analysis.__version__.__version__" }
+readme = { file = ["README.md"], content-type = "text/markdown" }
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.ruff.format]
+docstring-code-format = true
+skip-magic-trailing-comma = false
