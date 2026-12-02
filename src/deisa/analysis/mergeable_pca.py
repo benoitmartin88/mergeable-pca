@@ -807,7 +807,11 @@ class MergeablePCA:
             return X
 
         permutation = samples + features
-        transposed = X if permutation == tuple(range(ndim)) else da.moveaxis(X, list(range(ndim)), list(permutation))
+        # da.transpose, NOT da.moveaxis: moveaxis(X, range(ndim), permutation) applies the INVERSE permutation
+        # (it puts old axis k at position permutation[k], while the reshape below needs old axis permutation[i] at
+        # position i). The inverse order still has the same element count, so the reshape can succeed and silently
+        # scramble samples with features -- which corrupts the mean every local_pca centers on.
+        transposed = X if permutation == tuple(range(ndim)) else da.transpose(X, axes=list(permutation))
         n_features = 1
         for axis in features:
             n_features *= int(X.shape[axis])
